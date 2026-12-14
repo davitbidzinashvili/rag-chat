@@ -1,0 +1,5 @@
+# Optional: run embeddings locally on your CPU instead of the Gemini API.
+# Set EMBEDDING_PROVIDER=local and EMBEDDING_MODEL=intfloat/multilingual-e5-base in .env.
+# Note: installs torch (~1 GB) and downloads the model (~1 GB) on first use.
+-r requirements.txt
+sentence-transformers>=3.0

@@ -1,0 +1,8 @@
+# Runtime dependencies (Gemini for both the LLM and embeddings)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+pydantic-settings>=2.4
+pymupdf>=1.24
+chromadb>=1.0
+google-genai>=1.20

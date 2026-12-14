@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>დოკუმენტების ჩატი</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600&family=Noto+Serif+Georgian:wght@400;600&display=swap">
+  <style>
+    :root {
+      --paper: #F6F7F9;
+      --surface: #FFFFFF;
+      --ink: #16203A;
+      --ink-soft: #505B7A;
+      --rule: #D8DDE7;
+      --mark: #FFE14D;
+      --mark-soft: #FFF1A8;
+      --danger: #B3261E;
+      --focus: #2B4BDB;
+      --sans: "Noto Sans Georgian", "Segoe UI", Sylfaen, system-ui, sans-serif;
+      --serif: "Noto Serif Georgian", Sylfaen, Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.5 var(--sans); }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+
+    .app { display: grid; grid-template-columns: 304px minmax(0, 1fr); min-height: 100vh; }
+
+    /* ---------- left rail: documents ---------- */
+    .rail { background: var(--surface); border-right: 1px solid var(--rule); padding: 28px 22px;
+            position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .rail h1 { font: 600 22px/1.25 var(--serif); margin: 0 0 6px; }
+    .rail .lead { color: var(--ink-soft); font-size: 14px; margin: 0 0 22px; }
+    .drop { display: block; border: 1.5px dashed var(--rule); border-radius: 6px; padding: 18px 14px;
+            text-align: center; cursor: pointer; }
+    .drop:hover, .drop.over { border-color: var(--ink); background: var(--mark-soft); }
+    .drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .drop strong { display: block; font-weight: 600; }
+    .drop span { color: var(--ink-soft); font-size: 13px; }
+    .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .status { min-height: 22px; margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); }
+    .status.error { color: var(--danger); }
+    .rail h2 { font: 600 14px/1.3 var(--sans); margin: 22px 0 8px; }
+    .docs { list-style: none; margin: 0; padding: 0; }
+    .docs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px;
+               align-items: start; padding: 10px 0; border-top: 1px solid var(--rule); }
+    .docs input[type=checkbox] { margin: 4px 0 0; width: 16px; height: 16px; accent-color: var(--ink); }
+    .docs .name { overflow-wrap: anywhere; font-weight: 500; }
+    .docs .meta { display: block; color: var(--ink-soft); font-size: 13px; }
+    .docs .del { background: none; border: 0; padding: 2px 4px; color: var(--ink-soft); font-size: 13px;
+                 text-decoration: underline; text-underline-offset: 3px; }
+    .docs .del:hover { color: var(--danger); }
+    .none { color: var(--ink-soft); font-size: 14px; margin: 0; }
+
+    /* ---------- main: conversation ---------- */
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+    .thread { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 16px 40px 24px; }
+    .empty { max-width: 46ch; margin: 18vh 0 0; color: var(--ink-soft); font: 400 18px/1.7 var(--serif); }
+
+    .turn { display: grid; grid-template-columns: minmax(0, 1fr); padding: 26px 0 30px; border-top: 1px solid var(--rule); }
+    .turn:first-child { border-top: 0; }
+    .turn.has-ev { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 44px; }
+    .q { grid-column: 1 / -1; margin: 0 0 14px; font: 600 18px/1.45 var(--sans); }
+    .a { font: 400 18px/1.75 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-width: 64ch; }
+    .a.pending { color: var(--ink-soft); }
+    .a.failed { color: var(--danger); font-family: var(--sans); font-size: 15px; }
+    .cite { font: 600 .72em/1 var(--sans); background: var(--mark); color: var(--ink); border: 0; border-radius: 3px;
+            padding: .3em .45em; margin: 0 .08em; vertical-align: .12em; }
+    .cite:hover { background: var(--ink); color: #fff; }
+
+    .ev h3 { font: 600 13px/1.3 var(--sans); color: var(--ink-soft); margin: 4px 0 10px; }
+    .src { padding: 10px 0 12px; border-top: 1px solid var(--rule); }
+    .src:first-of-type { border-top: 0; padding-top: 0; }
+    .src .where { display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+    .src .n { font-weight: 600; background: var(--mark); border-radius: 3px; padding: 1px 6px; font-size: 12px; }
+    .src blockquote { margin: 6px 0 0; font: 400 14px/1.75 var(--serif); color: var(--ink); }
+    .src blockquote span { background: var(--mark-soft); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 1px 0; }
+    .src.flash { animation: flash 1.4s ease-out; }
+    @keyframes flash { from { background: var(--mark); } to { background: transparent; } }
+
+    /* ---------- composer ---------- */
+    .composer { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule); padding: 14px 40px 18px; }
+    .composer form { max-width: 1000px; margin: 0 auto; display: flex; gap: 10px; align-items: flex-end; }
+    textarea { flex: 1; resize: none; font: inherit; line-height: 1.5; padding: 10px 12px; min-height: 44px; max-height: 160px;
+               border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); }
+    textarea::placeholder { color: var(--ink-soft); }
+    .ask { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 0 22px; height: 44px; font-weight: 600; }
+    .ask:hover:not(:disabled) { background: #0B1226; }
+
+    @media (max-width: 1100px) {
+      .turn.has-ev { grid-template-columns: minmax(0, 1fr); }
+      .ev { margin-top: 20px; }
+    }
+    @media (max-width: 800px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding: 20px 16px; }
+      .thread, .composer { padding-left: 16px; padding-right: 16px; }
+      .empty { margin-top: 32px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .src.flash { animation: none; outline: 2px solid var(--ink); }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <h1>დოკუმენტების ჩატი</h1>
+    <p class="lead">ატვირთე PDF ან TXT და ჰკითხე მასზე. პასუხს ფაილისა და გვერდის მითითებით მიიღებ. მუშაობს Google Gemini-ზე.</p>
+
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".pdf,.txt,.md" multiple>
+      <strong>აირჩიე ფაილი</strong>
+      <span>ან გადმოათრიე აქ (PDF, TXT, MD)</span>
+    </label>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <h2>ატვირთული დოკუმენტები</h2>
+    <ul class="docs" id="docs"></ul>
+    <p class="none" id="no-docs">დოკუმენტი ჯერ არ არის ატვირთული.</p>
+  </aside>
+
+  <main class="main">
+    <div class="thread" id="thread" aria-live="polite">
+      <p class="empty" id="empty">ატვირთე დოკუმენტი და დასვი კითხვა. პასუხში ციტირების ნომერზე დაჭერით ნახავ, საიდან არის აღებული.</p>
+    </div>
+    <div class="composer">
+      <form id="form">
+        <textarea id="question" rows="1" maxlength="2000" aria-label="კითხვა"
+                  placeholder="დასვი კითხვა"></textarea>
+        <button class="ask" id="ask" type="submit">ჰკითხე</button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script>
+  const $ = (sel) => document.querySelector(sel);
+  const state = { docs: [], selected: new Set(), known: new Set(), busy: false };
+
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function setStatus(text, isError = false) {
+    const el = $("#status");
+    el.textContent = text;
+    el.classList.toggle("error", isError);
+  }
+
+  async function errorText(res) {
+    try {
+      const body = await res.json();
+      if (typeof body.detail === "string") return body.detail;
+      if (Array.isArray(body.detail)) return "მოთხოვნა არასწორია. შეამოწმე შეყვანილი მონაცემები.";
+    } catch (_) { /* not JSON */ }
+    return `სერვერმა დააბრუნა შეცდომა (${res.status}).`;
+  }
+
+  /* ---------- documents ---------- */
+  async function loadDocs() {
+    const res = await fetch("/documents");
+    if (!res.ok) { setStatus(await errorText(res), true); return; }
+    state.docs = await res.json();
+    const ids = new Set(state.docs.map((d) => d.document_id));
+    for (const id of ids) if (!state.known.has(id)) state.selected.add(id);   // new documents start selected
+    for (const id of [...state.selected]) if (!ids.has(id)) state.selected.delete(id);
+    state.known = ids;
+    renderDocs();
+  }
+
+  function renderDocs() {
+    const list = $("#docs");
+    list.innerHTML = "";
+    $("#no-docs").hidden = state.docs.length > 0;
+    for (const d of state.docs) {
+      const li = document.createElement("li");
+      li.innerHTML =
+        `<input type="checkbox" id="d-${d.document_id}" aria-label="ძებნა დოკუმენტში ${esc(d.filename)}">` +
+        `<label for="d-${d.document_id}"><span class="name">${esc(d.filename)}</span>` +
+        `<span class="meta">${d.chunk_count} ნაწილი</span></label>` +
+        `<button type="button" class="del" aria-label="წაშლა: ${esc(d.filename)}">წაშლა</button>`;
+      const box = li.querySelector("input");
+      box.checked = state.selected.has(d.document_id);
+      box.addEventListener("change", () =>
+        box.checked ? state.selected.add(d.document_id) : state.selected.delete(d.document_id));
+      li.querySelector(".del").addEventListener("click", () => removeDoc(d));
+      list.appendChild(li);
+    }
+  }
+
+  async function upload(files) {
+    for (const file of files) {
+      setStatus(`„${file.name}" მუშავდება…`);
+      const body = new FormData();
+      body.append("file", file);
+      try {
+        const res = await fetch("/documents", { method: "POST", body });
+        if (!res.ok) { setStatus(`„${file.name}": ${await errorText(res)}`, true); continue; }
+        setStatus(`„${file.name}" აიტვირთა.`);
+        await loadDocs();
+      } catch (_) {
+        setStatus("სერვერთან კავშირი ვერ დამყარდა.", true);
+      }
+    }
+  }
+
+  async function removeDoc(d) {
+    if (!confirm(`წაიშალოს „${d.filename}"?`)) return;
+    const res = await fetch(`/documents/${d.document_id}`, { method: "DELETE" });
+    if (!res.ok) { setStatus(await errorText(res), true); return; }
+    setStatus(`„${d.filename}" წაიშალა.`);
+    await loadDocs();
+  }
+
+  const drop = $("#drop");
+  $("#file").addEventListener("change", (e) => { upload([...e.target.files]); e.target.value = ""; });
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => upload([...e.dataTransfer.files]));
+
+  /* ---------- chat ---------- */
+  function renderAnswer(el, text, sourceCount) {
+    // only [n] with a matching source becomes a clickable chip; anything else stays plain text
+    el.innerHTML = esc(text)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\[(\d+)\]/g, (m, n) => (+n >= 1 && +n <= sourceCount)
+        ? `<button type="button" class="cite" data-n="${n}" aria-label="წყარო ${n}">${n}</button>` : m);
+  }
+
+  function renderSources(turn, sources) {
+    if (!sources.length) return;
+    turn.classList.add("has-ev");
+    const ev = document.createElement("div");
+    ev.className = "ev";
+    ev.innerHTML = "<h3>წყაროები</h3>" + sources.map((s, i) =>
+      `<div class="src" data-n="${i + 1}"><div class="where"><span class="n">${i + 1}</span>` +
+      `<span>${esc(s.filename)}, გვ. ${s.page}</span></div>` +
+      `<blockquote><span>${esc(s.snippet)}</span></blockquote></div>`).join("");
+    turn.appendChild(ev);
+  }
+
+  function nearBottom() {
+    return window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
+  }
+
+  function parseEvent(block) {
+    let event = "message", data = "";
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event: ")) event = line.slice(7);
+      else if (line.startsWith("data: ")) data += line.slice(6);
+    }
+    return { event, data: data ? JSON.parse(data) : null };
+  }
+
+  async function ask(question) {
+    const body = { question };
+    if (state.selected.size !== state.docs.length) body.document_ids = [...state.selected];
+
+    $("#empty").hidden = true;
+    const turn = document.createElement("section");
+    turn.className = "turn";
+    turn.innerHTML = '<h2 class="q"></h2><p class="a pending">ვეძებ დოკუმენტებში…</p>';
+    turn.querySelector(".q").textContent = question;
+    $("#thread").appendChild(turn);
+    const answerEl = turn.querySelector(".a");
+    window.scrollTo({ top: document.body.scrollHeight });
+
+    const fail = (msg) => { answerEl.className = "a failed"; answerEl.textContent = msg; };
+
+    try {
+      const res = await fetch("/chat/stream", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      if (!res.ok) { fail(await errorText(res)); return; }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "", text = "", sourceCount = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let end;
+        while ((end = buffer.indexOf("\n\n")) !== -1) {
+          const { event, data } = parseEvent(buffer.slice(0, end));
+          buffer = buffer.slice(end + 2);
+          const stick = nearBottom();
+          if (event === "sources") { sourceCount = data.length; renderSources(turn, data); }
+          else if (event === "token") {
+            text += data;
+            answerEl.classList.remove("pending");
+            renderAnswer(answerEl, text, sourceCount);
+          } else if (event === "error") fail(data || "პასუხის მიღება ვერ მოხერხდა.");
+          if (stick) window.scrollTo({ top: document.body.scrollHeight });
+        }
+      }
+    } catch (_) {
+      fail("სერვერთან კავშირი ვერ დამყარდა.");
+    }
+  }
+
+  $("#thread").addEventListener("click", (e) => {
+    const chip = e.target.closest(".cite");
+    if (!chip) return;
+    const src = chip.closest(".turn").querySelector(`.src[data-n="${chip.dataset.n}"]`);
+    if (!src) return;
+    src.classList.remove("flash");
+    void src.offsetWidth;                         // restart the animation
+    src.classList.add("flash");
+    src.scrollIntoView({ block: "nearest" });
+    setTimeout(() => src.classList.remove("flash"), 1500);
+  });
+
+  const form = $("#form"), box = $("#question"), button = $("#ask");
+  box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 160) + "px"; });
+  box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const question = box.value.trim();
+    if (!question || state.busy) return;
+    if (!state.docs.length) { setStatus("ჯერ ატვირთე დოკუმენტი.", true); return; }
+    if (!state.selected.size) { setStatus("მონიშნე მინიმუმ ერთი დოკუმენტი, რომელშიც ვეძებოთ.", true); return; }
+    setStatus("");
+    state.busy = true; button.disabled = true;
+    box.value = ""; box.style.height = "auto";
+    await ask(question);
+    state.busy = false; button.disabled = false;
+    box.focus();
+  });
+
+  loadDocs();
+</script>
+</body>
+</html>
